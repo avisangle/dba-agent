@@ -1,4 +1,4 @@
-# DBA agent
+# DBA agent: AI assistant for Oracle Database administration
 
 An open-source assistant pack for Oracle Database administrators. It lets an AI
 model such as Claude check a database's health, performance, storage, backups
@@ -226,6 +226,50 @@ error types are untested. To check a result you doubt, run the same query with
 `sql -S` against the same connection: it prints the error report. The probe and
 its data are in `bug.md`; the decision to document rather than detect this is
 `docs/decisions/D-DBA-20-accept-truncated-result-on-fetch-error.md`.
+
+## FAQ
+
+### What is DBA agent?
+
+An open-source pack that lets an AI assistant such as Claude act as an Oracle
+DBA's helper. It runs tested, read-only SQL checks through Oracle's SQLcl MCP
+server and explains what they find. See [What you can ask](#what-you-can-ask).
+
+### Can the AI change or damage my Oracle database?
+
+No. The model connects as a user that holds only `CREATE SESSION` and
+`SELECT_CATALOG_ROLE`, SQLcl runs with `-R 4` so operating system commands are
+blocked, and fix scripts are written to files for a DBA to review and run by
+hand. See [How it stays safe](#how-it-stays-safe).
+
+### Which AI assistants does it work with?
+
+Claude Code, Claude Desktop, Cursor, Cline, Codex and GitHub Copilot in VS Code.
+The MCP configuration for each is in `plugin/config/README.md`.
+
+### Which Oracle Database versions are tested?
+
+Every check runs in CI against Oracle Database 23ai Free. Oracle 19c and 21c are
+not covered by the automated tests. Each check's header states the minimum
+Oracle version it needs.
+
+### Can it analyse an AWR, ASH or Statspack report without a database connection?
+
+Yes. Attach the report, or an alert log, and ask what went wrong. The pack
+extracts the key sections offline first, so large files fit.
+
+### How is the Oracle health check score calculated?
+
+The health check runs the checks in the `health_check` profile and starts from
+100. For each check, its weight times a penalty for its worst finding (15 for
+`CRITICAL`, 5 for `WARNING`) is taken off, with a floor of 0. A score of 90 or
+more is grade A, 75 B, 50 C, and anything lower D. A check that fails to run
+marks the score incomplete.
+
+### Does it need any Python packages?
+
+No. The tools use only the Python 3.10+ standard library. The other
+prerequisites are SQLcl 25.3.2 or newer and Java 17 or 21.
 
 ## Contributing
 

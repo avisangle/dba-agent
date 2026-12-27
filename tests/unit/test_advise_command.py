@@ -339,6 +339,16 @@ def test_advise_exit_codes_before_sqlcl_starts(tmp_path):
     assert not log.exists(), "advise must refuse before starting SQLcl"
 
 
+def test_advise_reports_an_out_dir_it_cannot_create(tmp_path):
+    exe, _ = _fake_sqlcl(tmp_path / "fake", _script_result().text)
+    blocker = tmp_path / "file"
+    blocker.write_text("")
+    proc = _advise(tmp_path, str(MODE_A_CHECK), "--connection", CONNECTION,
+                   "--out-dir", str(blocker), sqlcl=exe)
+    assert proc.returncode == 1
+    assert proc.stderr.startswith("error: ") and "Traceback" not in proc.stderr
+
+
 def test_advise_module_starts_no_process():
     """AC: advise never runs the script and never starts another process. An
     absence over the module's source: no subprocess, os.system, os.popen,

@@ -202,6 +202,38 @@ def test_valid_checks_and_near_misses_report_nothing():
     assert lint.lint_tree(VALID) == []
 
 
+@pytest.mark.parametrize(("where", "codes"), [
+    ("q'[it's; &here]'", []),
+    ("nQ'!it's; here!'", []),
+    ("q'[']'", []),
+    ("q'[']'; DELETE FROM t WHERE c = 'x'", ["L009"]),
+])
+def test_q_quoted_literals_are_strings(tmp_path, where, codes):
+    path = tmp_path / "storage" / "tablespace_usage.sql"
+    path.parent.mkdir()
+    text = EXAMPLE.read_text(encoding="utf-8")
+    body, fetch = text.rsplit("FETCH FIRST", 1)
+    path.write_text(f"{body.replace('SELECT', f'SELECT {where} AS q,', 1)}FETCH FIRST{fetch}",
+                    encoding="utf-8")
+    assert _codes(_lint().lint_file(path)) == codes
+
+
+@pytest.mark.parametrize(("literal", "shown"), [
+    ("q'[WARNING]'", None),
+    ("nq'{WARNING}'", None),
+    ("q'[BAD]'", "'BAD'"),
+])
+def test_q_quoted_severity_is_read_without_its_delimiters(tmp_path, literal, shown):
+    path = tmp_path / "storage" / "tablespace_usage.sql"
+    path.parent.mkdir()
+    text = EXAMPLE.read_text(encoding="utf-8")
+    assert "THEN 'WARNING'" in text
+    path.write_text(text.replace("THEN 'WARNING'", f"THEN {literal}"), encoding="utf-8")
+    findings = _lint().lint_file(path)
+    assert _codes(findings) == (["L013"] if shown else [])
+    assert all(shown in f.message for f in findings)
+
+
 def test_lint_command_output_format_and_exit_codes():
     """AC: `python -m tools lint [PATH ...]` prints `path:line: CODE message`
     per finding and exits 1 when there are findings, 0 when none; it accepts a

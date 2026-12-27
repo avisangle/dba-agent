@@ -49,6 +49,8 @@ SCRIPT_ALIASES = {name: re.compile(rf"\bAS\s+{name}\b", re.IGNORECASE)
                   for name in ("line_no", "script_line")}
 CASE_OR_END = re.compile(r"\b(CASE|END)\b", re.IGNORECASE)
 ENDS_WITH_END = re.compile(r"\bEND$", re.IGNORECASE)
+Q_QUOTE = re.compile(r"(?<![\w$#])n?q'(\S)", re.IGNORECASE)  # q'[...]', nq'{...}'
+Q_CLOSE = {"[": "]", "{": "}", "(": ")", "<": ">"}
 ENDS_WITH_THEN_ELSE = re.compile(r"\b(THEN|ELSE)$", re.IGNORECASE)
 
 
@@ -75,7 +77,10 @@ def _spans(sql: str) -> list[_Span]:
     spans = []
     i, n = 0, len(sql)
     while i < n:
-        if sql[i] == "'":
+        if match := Q_QUOTE.match(sql, i):
+            end = sql.find(Q_CLOSE.get(match[1], match[1]) + "'", match.end())
+            span = _Span("string", i, n if end == -1 else end + 2)
+        elif sql[i] == "'":
             end = i + 1
             while (end := sql.find("'", end)) != -1 and sql.startswith("''", end):
                 end += 2
@@ -201,7 +206,10 @@ class _FileLinter:
             self.add(self.raw.body_line, "L012", "no column aliased AS severity")
         for alias in aliases:
             for span in _severity_literals(code, strings, alias.start()):
-                value = body[span.start + 1 : span.end - 1].replace("''", "'")
+                if quote := Q_QUOTE.match(body, span.start):
+                    value = body[quote.end() : span.end - 2]
+                else:
+                    value = body[span.start + 1 : span.end - 1].replace("''", "'")
                 if value not in SEVERITIES:
                     self.add(
                         self.body_line(span.start), "L013",

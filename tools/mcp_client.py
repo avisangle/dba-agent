@@ -110,8 +110,11 @@ class McpStdioClient:
             self._stderr.append(line.decode("utf-8", "replace").rstrip())
 
     def _send(self, message: dict) -> None:
-        self._proc.stdin.write(json.dumps(message).encode("utf-8") + b"\n")
-        self._proc.stdin.flush()
+        try:
+            self._proc.stdin.write(json.dumps(message).encode("utf-8") + b"\n")
+            self._proc.stdin.flush()
+        except OSError:
+            pass  # the server has exited: _request raises McpError when it reads EOF
 
     def _request(self, method: str, params: dict) -> dict:
         self._next_id += 1

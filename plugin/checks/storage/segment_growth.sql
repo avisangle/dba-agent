@@ -6,6 +6,8 @@
 -- max_rows: 50
 -- pack: diagnostics
 -- remediation: Reads AWR history (dba_hist_*), which needs the Diagnostics Pack; whether that licensing applies is the DBA's decision. Plan space for fast growers and check them against purge jobs.
+-- BEGIN_INTERVAL_TIME is zoneless in the database host's clock, so the window starts
+-- from SYSTIMESTAMP cast to TIMESTAMP, which does not shift with the session time zone.
 SELECT o.owner,
        o.object_name,
        o.object_type,
@@ -22,7 +24,7 @@ FROM   dba_hist_seg_stat ss
          AND o.ts# = ss.ts#
          AND o.obj# = ss.obj#
          AND o.dataobj# = ss.dataobj#
-WHERE  sn.begin_interval_time >= SYSTIMESTAMP - INTERVAL '7' DAY
+WHERE  sn.begin_interval_time >= CAST(SYSTIMESTAMP AS TIMESTAMP) - INTERVAL '7' DAY
 GROUP  BY o.owner, o.object_name, o.object_type
 HAVING SUM(ss.space_allocated_delta) > 0
 ORDER  BY SUM(ss.space_allocated_delta) DESC, o.owner, o.object_name

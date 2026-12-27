@@ -301,6 +301,31 @@ def test_connection_failures_cascade_to_skip(tmp_path):
     assert [n for n in names if ":" in n] == [f"{c}:ro" for c in PER_CONNECTION]
 
 
+@pytest.mark.parametrize("hangs, failed", [("connect", "connect"), ("run-sql", "db-version")])
+def test_a_timeout_is_reported_not_raised(tmp_path, hangs, failed):
+    """A connect or query past the timeout, which kills SQLcl, FAILs its check and the
+    next connection's `connect` with a fix that does not blame the saved login."""
+    from tests.support.fake_sqlcl import fake_sql_bin
+    from tools.sqlcl import SqlclSession
+
+    script = tmp_path / "script.json"
+    script.write_text(json.dumps({
+        "log": str(tmp_path / "log"), "tools": ["connect", "run-sql", "disconnect"],
+        "calls": {"connect": {"text": "ok"}, hangs: {"hang": True}},
+    }))
+    results = []
+    with SqlclSession(str(fake_sql_bin(tmp_path, script)), str(tmp_path), timeout=2.0) as session:
+        for name in ("slow", "ro"):
+            results += _checks()._connection_checks(session, READ_ONLY, name, tmp_path)
+    _assert_fix_rule(results)
+    found = _by_check(results)
+    assert found[f"{failed}:slow"].status == "FAIL"
+    assert "no reply" in found[f"{failed}:slow"].detail
+    _assert_skipped(results, ["restrict-level:slow", "db-version:ro"])
+    assert found["connect:ro"].status == "FAIL"
+    assert "--connection ro" in found["connect:ro"].fix
+
+
 @pytest.mark.parametrize(
     ("db", "status", "shown"),
     [(DB_23, "PASS", ("23", "FREE")), (DB_19, "PASS", ("19", "EE")),

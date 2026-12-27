@@ -120,10 +120,19 @@ def _missing_tools(offered: list[str]) -> list[str]:
     ]
 
 
+def _retry_fix(tier: Tier, name: str) -> str:
+    return (f"check that the database host and port are reachable, then run "
+            f"`python -m tools doctor --tier {tier.name} --connection {name}`")
+
+
 def check_connect(session, tier: Tier, name: str) -> Result:
     try:
         session.connect(name)
+    except McpTimeout as exc:
+        return Result(f"connect:{name}", FAIL, first_line(str(exc)), _retry_fix(tier, name))
     except McpError as exc:
+        if exc.code == -32000:  # server gone, e.g. killed when another connection timed out
+            return Result(f"connect:{name}", FAIL, first_line(exc.message), _retry_fix(tier, name))
         return Result(f"connect:{name}", FAIL, first_line(exc.message) or str(exc),
                       f"save {name} again with the right user, password and service: "
                       f"see `python -m tools setup-home --tier {tier.name}`")

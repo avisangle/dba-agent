@@ -214,6 +214,16 @@ def test_sections_option_selects_and_missing_sections_are_listed_not_fatal(tmp_p
     assert len(after) == 2 and "init_params" in after[1]
 
 
+def test_text_report_cut_right_after_a_sql_title_still_extracts(tmp_path):
+    lines = _fixture("txt").read_text(encoding="utf-8").splitlines(keepends=True)
+    title = next(i for i, ln in enumerate(lines) if ln.startswith("SQL ordered by Elapsed"))
+    partial = tmp_path / "partial_awr.txt"
+    partial.write_text("".join(lines[: title + 2]), encoding="utf-8")
+    out = _extract_json(partial, "--sections", "load_profile,sql_by_elapsed")
+    assert set(out["sections"]) == {"load_profile"}
+    assert out["sections_not_found"] == ["sql_by_elapsed"]
+
+
 def test_sql_text_cells_are_cut_to_200_characters(tmp_path):
     """AC: SQL text cells are cut to 200 characters. A copy of the HTML fixture gets
     500 extra characters inserted into its first SQL text cell."""

@@ -10,8 +10,8 @@ TOP_FILES = ("README.md", "LICENSE")
 
 SKIP_DIRS = {"__pycache__", ".dbtools"}  # .dbtools: SQLcl's own connection store
 # Wallets, keystores, net config, env files, SQLcl saved connections, bytecode.
-SKIP_FILES = ("*.sso", "*.p12", "*.jks", "cwallet*", "tnsnames.ora", ".env",
-              "dbtools.properties", "*.pyc")
+SKIP_FILES = ("*.sso", "*.p12", "*.jks", "*.pem", "cwallet*", "wallet_*.zip", "tnsnames.ora",
+              ".env", "dbtools.properties", "*.pyc")
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # earliest time a zip entry can hold
 
 

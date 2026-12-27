@@ -79,7 +79,6 @@ def run(args):
 
     now = datetime.now(timezone.utc)
     folder = args.out_dir or pack_home() / "scripts"
-    folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{check.id}-{now:%Y%m%d-%H%M%S}.sql"
     header = [
         f"-- Check: {check.id}",
@@ -89,6 +88,7 @@ def run(args):
         "",
     ]
     try:
+        folder.mkdir(parents=True, exist_ok=True)
         _write(path, "\n".join(header + lines) + "\n")
     except OSError as exc:
         print(f"error: {exc}", file=sys.stderr)

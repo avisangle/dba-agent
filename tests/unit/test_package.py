@@ -78,6 +78,8 @@ DROP_CREDENTIALS = {
     "plugin/wallet/cwallet.sso": "x",
     "plugin/wallet/ewallet.p12": "x",
     "tools/keystore.jks": "x",
+    "plugin/wallet/ewallet.pem": "x",
+    "plugin/Wallet_ERP.zip": "x",
     "db/tiers/cwallet.sso.lck": "x",
     "db/tnsnames.ora": "ERP = (DESCRIPTION=...)\n",
     "plugin/.env": "ORACLE_PASSWORD=secret\n",
@@ -88,7 +90,7 @@ DROP_CREDENTIALS = {
     "tools/.dbtools/connections/erp/dbtools.properties": "name=erp\n",
 }
 CREDENTIAL_NAME = re.compile(
-    r"(?i)(\.sso|\.p12|\.jks)$|(^|/)cwallet[^/]*$|(^|/)tnsnames\.ora$|(^|/)\.env$"
+    r"(?i)(\.sso|\.p12|\.jks|\.pem)$|(^|/)wallet_[^/]*\.zip$|(^|/)cwallet[^/]*$|(^|/)tnsnames\.ora$|(^|/)\.env$"
     r"|(^|/)dbtools\.properties$|(^|/)\.dbtools/|(^|/)connections/"
 )
 

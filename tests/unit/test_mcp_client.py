@@ -216,6 +216,19 @@ def test_no_reply_within_timeout_raises_mcp_timeout_and_kills_server(tmp_path):
                 _end(leftover)
 
 
+def test_calls_after_the_server_was_killed_raise_mcp_error(tmp_path):
+    """A call on a server a timeout has killed raises McpError, not BrokenPipeError."""
+    mc = _mod("tools.mcp_client")
+    script, _ = _script(tmp_path, calls={"run-sql": {"hang": True}})
+    with _client(script, timeout=2.0) as client:
+        with pytest.raises(mc.McpTimeout):
+            client.call_tool("run-sql", {"sql": "select 1 from dual"})
+        for _ in range(2):
+            with pytest.raises(mc.McpError) as exc:
+                client.call_tool("disconnect", {})
+            assert exc.value.code == -32000
+
+
 # --- SqlclSession against the fake server -----------------------------------
 
 

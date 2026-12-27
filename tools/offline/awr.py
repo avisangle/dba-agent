@@ -263,6 +263,8 @@ def _fixed_table(lines: list[str], t: int, sql: bool, prev: list[list[str]]):
         if _title(lines, i):
             return None
         i += 1
+    if i == n:  # the report is cut off after the title
+        return None
     tiers = []  # (starts, columns) per line of a record
     while i < n and _SPEC.fullmatch(lines[i]):
         starts = _starts(lines[i])
